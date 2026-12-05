@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import InspectionTutorial from "./InspectionTutorial";
 type PageInfo = {
   preview: string;
   preview_width: number;
@@ -415,7 +416,9 @@ export default function Home() {
     [pending, setPending] = useState<"upload" | "example" | "check" | null>(null),
     [clean, setClean] = useState(false),
     [trim, setTrim] = useState(""),
-    [regions, setRegions] = useState("");
+    [regions, setRegions] = useState(""),
+    [tutorialOpen, setTutorialOpen] = useState(false);
+  const tutorialLauncher = useRef<HTMLButtonElement>(null);
   const refresh = () =>
     api<History[]>("/api/inspections")
       .then(setHistory)
@@ -489,6 +492,8 @@ export default function Home() {
   const checking = processing || pending === "check";
   const ready = Boolean(reference && candidate);
   const workflowStep = result && !checking ? 3 : ready ? 2 : 1;
+  const canTryTutorialExample = !reference && !candidate && !job && !busy &&
+    !checking && config === initial && !trim && !regions;
   const reset = () => {
     setJob(null);
     setResult(null);
@@ -684,8 +689,21 @@ export default function Home() {
           <h1 id="check-title">Compare artwork</h1>
           <p>Check a new proof against the version you approved.</p>
         </div>
-        <a className="production-launch" href="/production/">Production Studio ↗</a>
+        <div className="check-heading-actions">
+          <button type="button" className="tutorial-launch" ref={tutorialLauncher}
+            aria-haspopup="dialog" onClick={() => setTutorialOpen(true)}>
+            Tutorial
+          </button>
+          <a className="production-launch" href="/production/">Production Studio ↗</a>
+        </div>
       </div>
+      {tutorialOpen && (
+        <InspectionTutorial
+          canTryExample={canTryTutorialExample}
+          onClose={() => { setTutorialOpen(false); tutorialLauncher.current?.focus(); }}
+          onTryExample={() => { if (canTryTutorialExample) void demo("cards"); }}
+        />
+      )}
       <section className="inspection-setup" aria-labelledby="check-title">
         <ol className="quick-start" aria-label="Inspection steps">
           {["Add files", "Run check", "Review findings"].map((title, index) => (
@@ -1114,6 +1132,7 @@ export default function Home() {
       <footer>
         <div className="footer-brand">
           BUILT BY MAGNUS <span>OPTICAL SYSTEMS DIVISION</span>
+          <small className="copyright">© 2026 Built By Magnus</small>
         </div>
         <p>A LITTLE OBSESSIVE. BY DESIGN.</p>
         <span>AUTOMATED SCREENING ≠ PRODUCTION APPROVAL</span>

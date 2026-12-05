@@ -79,3 +79,48 @@ test("clean initial console screenshot", async ({ page }, testInfo) => {
   await expect(page.locator(".status-card h2")).toHaveText("STANDING BY");
   await page.screenshot({ path: testInfo.outputPath("console.png"), fullPage: true });
 });
+
+test("the tutorial is optional, keyboard-accessible, and keeps current work", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const tutorial = page.getByRole("dialog");
+  const launch = page.getByRole("button", { name: "Tutorial", exact: true });
+  await expect(tutorial).toBeHidden();
+  await expect(page.getByText("© 2026 Built By Magnus", { exact: true })).toBeVisible();
+  await launch.click();
+  await expect(tutorial.getByRole("heading", { name: "Add your artwork" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(tutorial.getByRole("button", { name: "Next" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(tutorial.getByRole("heading", { name: "Run the check" })).toBeFocused();
+  await tutorial.getByRole("button", { name: "Back" }).click();
+  await expect(tutorial.getByText("Step 1 of 3")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(tutorial).toBeHidden();
+  await expect(launch).toBeFocused();
+
+  await launch.click();
+  await tutorial.getByRole("button", { name: "Next" }).click();
+  await tutorial.getByRole("button", { name: "Next" }).click();
+  await expect(tutorial.getByRole("heading", { name: "Review the findings" })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("tutorial-mobile.png") });
+  await tutorial.getByRole("button", { name: "Try Example" }).click();
+  await expect(tutorial).toBeHidden();
+  const runCheck = page.getByRole("button", { name: "Run Check" });
+  await expect(runCheck).toBeEnabled();
+  const files = await page.locator(".slot-filename").allTextContents();
+  expect(files).toHaveLength(2);
+
+  await runCheck.click();
+  await expect(page.locator(".status-card h2")).toHaveText(/REVIEW REQUIRED|FAIL/);
+  await launch.click();
+  await tutorial.getByRole("button", { name: "Next" }).click();
+  await tutorial.getByRole("button", { name: "Next" }).click();
+  await expect(tutorial.getByRole("button", { name: "Try Example" })).toHaveCount(0);
+  await tutorial.getByRole("button", { name: "Done" }).click();
+  await expect(page.locator(".slot-filename")).toHaveText(files);
+  await expect(page.locator(".status-card h2")).toHaveText(/REVIEW REQUIRED|FAIL/);
+
+  await page.getByRole("link", { name: /Production Studio/ }).click();
+  await expect(page.getByText("© 2026 Built By Magnus", { exact: true })).toBeVisible();
+});

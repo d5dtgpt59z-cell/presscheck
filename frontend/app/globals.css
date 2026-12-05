@@ -118,6 +118,69 @@ main {
   margin: 6px 0 0;
   font-size: 15px;
 }
+.check-heading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+.tutorial-launch,
+.tutorial-secondary {
+  border: 1px solid #998363;
+  border-radius: 5px;
+  background: #f9ecd0;
+  padding: 7px 11px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.tutorial-launch:hover,
+.tutorial-secondary:hover {
+  background: #d9e8da;
+}
+.inspection-tutorial {
+  width: min(460px, calc(100% - 28px));
+  max-height: calc(100dvh - 28px);
+  padding: clamp(16px, 5vw, 26px);
+  color: var(--ink);
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 0 5px 0 var(--ink), 0 15px 30px #21160c48;
+}
+.inspection-tutorial::backdrop {
+  background: #21160c95;
+}
+.tutorial-header,
+.tutorial-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tutorial-header {
+  justify-content: space-between;
+}
+.tutorial-header > span {
+  font: 12px Plex, monospace;
+  color: #63523c;
+}
+.inspection-tutorial h2 {
+  margin: 17px 0 7px;
+  font-size: clamp(23px, 5vw, 32px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.inspection-tutorial h2:focus {
+  outline: none;
+}
+.inspection-tutorial p {
+  margin: 0 0 10px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.tutorial-actions {
+  justify-content: flex-end;
+  margin: 22px 0 4px;
+}
 .inspection-setup {
   padding: 17px 20px;
   border: 1px solid #a49476;
@@ -976,6 +1039,15 @@ footer > span {
     7px Plex,
     monospace;
   letter-spacing: 0.5px;
+}
+.copyright {
+  display: block;
+  color: #63523c;
+  font: 10px/1.4 Plex, monospace;
+}
+.footer-brand .copyright {
+  margin-top: 7px;
+  letter-spacing: 0;
 }
 @media (min-width: 1600px) {
   .console {
