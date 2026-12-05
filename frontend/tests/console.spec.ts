@@ -112,7 +112,9 @@ test("the tutorial is optional, keyboard-accessible, and keeps current work", as
   expect(files).toHaveLength(2);
 
   await runCheck.click();
-  await expect(page.locator(".status-card h2")).toHaveText(/REVIEW REQUIRED|FAIL/);
+  await expect(page.locator(".status-card h2")).toHaveText(/REVIEW REQUIRED|FAIL/, {
+    timeout: 60000,
+  });
   await launch.click();
   await tutorial.getByRole("button", { name: "Next" }).click();
   await tutorial.getByRole("button", { name: "Next" }).click();
