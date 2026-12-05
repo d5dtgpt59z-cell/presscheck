@@ -74,6 +74,11 @@ const initial: Config = {
   barcode: true,
   ai: false,
 };
+const examples = [
+  { id: "cards", name: "Orbit Club", kind: "Collectible card pack" },
+  { id: "label", name: "Solar Soda", kind: "Consumer product label" },
+  { id: "toy", name: "Moon Rover", kind: "Toy package" },
+];
 async function api<T>(url: string, options?: RequestInit): Promise<T> {
   const r = await fetch(url, options);
   if (!r.ok) {
@@ -323,15 +328,8 @@ function Viewer({
             <div className="scope">
               <Eye />
             </div>
-            <h2>
-              Let’s take
-              <br />a closer look.
-            </h2>
-            <p>
-              LOAD A MASTER + PROOF
-              <br />
-              OR SELECT A SAMPLE BELOW
-            </p>
+            <h2>Waiting for artwork</h2>
+            <p>CHOOSE FILES OR TRY THE EXAMPLE ABOVE</p>
             <span className="crosshair">＋</span>
           </div>
         )}
@@ -414,7 +412,7 @@ export default function Home() {
       null,
     ),
     [history, setHistory] = useState<History[]>([]),
-    [busy, setBusy] = useState(false),
+    [pending, setPending] = useState<"upload" | "example" | "check" | null>(null),
     [clean, setClean] = useState(false),
     [trim, setTrim] = useState(""),
     [regions, setRegions] = useState("");
@@ -487,6 +485,10 @@ export default function Home() {
     };
   }, [job]);
   const processing = ["queued", "running"].includes(state);
+  const busy = pending !== null;
+  const checking = processing || pending === "check";
+  const ready = Boolean(reference && candidate);
+  const workflowStep = result && !checking ? 3 : ready ? 2 : 1;
   const reset = () => {
     setJob(null);
     setResult(null);
@@ -496,7 +498,7 @@ export default function Home() {
   };
   async function upload(file: File | undefined, role: string) {
     if (!file) return;
-    setBusy(true);
+    setPending("upload");
     setError("");
     try {
       const form = new FormData();
@@ -516,11 +518,11 @@ export default function Home() {
     } catch (e) {
       setError((e as Error).message);
     } finally {
-      setBusy(false);
+      setPending(null);
     }
   }
   async function demo(id: string) {
-    setBusy(true);
+    setPending("example");
     setError("");
     try {
       const d = await api<{
@@ -540,7 +542,7 @@ export default function Home() {
     } catch (e) {
       setError((e as Error).message);
     } finally {
-      setBusy(false);
+      setPending(null);
     }
   }
   function parseRect(value: string): number[] {
@@ -555,8 +557,9 @@ export default function Home() {
     return rect;
   }
   async function run() {
-    if (!reference || !candidate) return;
+    if (!reference || !candidate || busy || processing) return;
     setError("");
+    setPending("check");
     try {
       const cfg = {
         ...config,
@@ -581,56 +584,56 @@ export default function Home() {
       setConfig(cfg);
     } catch (e) {
       setError((e as Error).message);
+    } finally {
+      setPending(null);
     }
   }
   const finding = result?.findings.find((f) => f.id === selected);
   function slot(
-    role: string,
+    role: "reference" | "candidate",
     asset: Asset | null,
     page: number,
     setPage: (n: number) => void,
   ) {
+    const master = role === "reference";
     return (
       <div className={"upload-slot " + (asset ? "loaded" : "")}>
-        <div className="slot-label">
-          <span className="letter">{role === "reference" ? "A" : "B"}</span>
-          <span>
-            {role === "reference" ? "APPROVED MASTER" : "CANDIDATE PROOF"}
-          </span>
-          <span>{asset ? "●" : "○"}</span>
-        </div>
         <label className="file-input">
           <input
-            aria-label={
-              role === "reference"
-                ? "Upload approved master"
-                : "Upload candidate artwork"
-            }
+            aria-label={master ? "Upload approved master" : "Upload proof to check"}
             type="file"
             accept=".png,.jpg,.jpeg,.tif,.tiff,.pdf"
             disabled={processing || busy}
-            onChange={(e) => upload(e.target.files?.[0], role)}
+            onChange={(event) => {
+              const chosen = event.currentTarget.files?.[0];
+              event.currentTarget.value = "";
+              void upload(chosen, role);
+            }}
           />
+          <span className="slot-label">
+            <span className="letter" aria-hidden="true">{master ? "A" : "B"}</span>
+            <strong>{master ? "Approved master" : "Proof to check"}</strong>
+          </span>
           {asset ? (
             <>
-              <strong>{asset.name}</strong>
+              <span className="slot-filename">{asset.name}</span>
               <small>
                 {asset.pages[page].preview_width} ×{" "}
                 {asset.pages[page].preview_height} · {asset.pages[page].mode}
               </small>
             </>
           ) : (
-            <>
-              <strong>＋ Insert artwork</strong>
-              <small>PNG / JPEG / TIFF / PDF · 40 MiB MAX</small>
-            </>
+            <small>{master ? "The version you approved" : "The file you want to compare"}</small>
           )}
+          <span className="file-picker-text" aria-hidden="true">
+            {asset ? "Replace file" : "Choose file…"}
+          </span>
         </label>
         {asset && (
           <>
             <select
               aria-label={role + " page"}
-              disabled={processing}
+              disabled={processing || busy}
               value={page}
               onChange={(e) => {
                 reset();
@@ -676,88 +679,75 @@ export default function Home() {
           </span>
         </div>
       </header>
-      <div className="intro">
-        <p>THE PACKAGING INTELLIGENCE & INSPECTION MACHINE</p>
-        <p>
-          PERFECTION IS A MOVING TARGET. <b>WE BROUGHT A SCOPE.</b>
-        </p>
+      <div className="check-heading">
+        <div>
+          <h1 id="check-title">Compare artwork</h1>
+          <p>Check a new proof against the version you approved.</p>
+        </div>
+        <a className="production-launch" href="/production/">Production Studio ↗</a>
       </div>
-      <a className="production-launch" href="/production/">
-        <span><strong>NEW / PRODUCTION STUDIO</strong><small>SVG preflight · printer profiles · editable carton studies</small></span>
-        <b>OPEN STUDIO →</b>
-      </a>
-      <section
-        className="quick-start"
-        aria-label="Three steps to inspect artwork"
-      >
-        <div
-          className={
-            "workflow-step " + (!reference || !candidate ? "active" : "done")
-          }
-        >
-          <span>1</span>
-          <div>
-            <strong>Add your artwork</strong>
-            <p>Upload a master and proof, or try an example.</p>
-          </div>
-        </div>
-        <div
-          className={
-            "workflow-step " +
-            (reference && candidate && !result ? "active" : "")
-          }
-        >
-          <span>2</span>
-          <div>
-            <strong>Run the inspection</strong>
-            <p>Compare artwork, text, color, and barcode data.</p>
-          </div>
-        </div>
-        <div className={"workflow-step " + (result ? "active" : "")}>
-          <span>3</span>
-          <div>
-            <strong>Review & export</strong>
-            <p>Select a finding. Download your PDF or JSON report.</p>
-          </div>
-        </div>
-      </section>
-      <div className="quick-demos">
-        <span>TRY AN EXAMPLE</span>
-        {[
-          { id: "cards", name: "Card pack" },
-          { id: "label", name: "Product label" },
-          { id: "toy", name: "Toy package" },
-        ].map((d) => (
-          <button
-            key={d.id}
-            disabled={processing || busy}
-            onClick={() => demo(d.id)}
-          >
-            {d.name}
-          </button>
-        ))}
-        <span className="demo-hint">
-          Loads both files. You run the inspection.
-        </span>
-      </div>
-      <section className={"console " + (processing ? "processing" : "")}>
-        <span className="screw s1" />
-        <span className="screw s2" />
-        <span className="screw s3" />
-        <span className="screw s4" />
-        <aside className="inputs">
-          <div className="panel-heading">
-            <span>1 / ADD YOUR ARTWORK</span>
-          </div>
+      <section className="inspection-setup" aria-labelledby="check-title">
+        <ol className="quick-start" aria-label="Inspection steps">
+          {["Add files", "Run check", "Review findings"].map((title, index) => (
+            <li key={title} aria-current={workflowStep === index + 1 ? "step" : undefined}>
+              <span aria-hidden="true">{index + 1}</span>{title}
+            </li>
+          ))}
+        </ol>
+        <div className="inputs">
           {slot("reference", reference, rp, setRp)}
           {slot("candidate", candidate, cp, setCp)}
-          <div className="settings">
+        </div>
+        <p className="supported-files">PDF, PNG, JPG or TIFF · up to 40 MiB per file</p>
+        <div className="run-actions">
+          <button
+            type="button"
+            className="example-button"
+            disabled={processing || busy}
+            onClick={() => demo("cards")}
+          >
+            Try Example
+          </button>
+          <p className="check-readiness" id="check-readiness" role="status">
+            {checking ? "Comparing artwork…"
+              : pending === "upload" ? "Uploading artwork…"
+                : pending === "example" ? "Loading example files…"
+                  : result ? <a href="#review-results">Review findings ↓</a>
+                    : ready ? "Both files ready" : "Choose both files, or load an example."}
+          </p>
+          <button
+            type="button"
+            className="start"
+            disabled={!ready || processing || busy}
+            aria-describedby="check-readiness"
+            onClick={run}
+          >
+            {checking ? "Checking…" : "Run Check"}
+          </button>
+        </div>
+        <details className="example-choices">
+          <summary>More examples</summary>
+          <div className="example-options">
+            {examples.map(({ id, name, kind }) => (
+              <button type="button" key={id} disabled={processing || busy} onClick={() => demo(id)}>
+                <strong>{name}</strong><span>{kind}</span>
+              </button>
+            ))}
+          </div>
+          <label className="clean-switch">
+            <input type="checkbox" checked={clean} disabled={processing || busy}
+              onChange={(event) => setClean(event.target.checked)} />
+            Use matching files (no defects)
+          </label>
+        </details>
+        <details className="settings">
+          <summary>Check settings</summary>
+          <fieldset className="check-options" aria-label="Comparison controls" disabled={processing || busy}>
             <label className="control-label" htmlFor="profile">
               Comparison preset
             </label>
             <select
               id="profile"
-              disabled={processing}
               onChange={(e) => {
                 const v = e.target.value;
                 setConfig((c) => ({
@@ -782,7 +772,6 @@ export default function Home() {
               max="20"
               step=".5"
               value={config.delta_e}
-              disabled={processing}
               onChange={(e) =>
                 setConfig({ ...config, delta_e: +e.target.value })
               }
@@ -798,7 +787,6 @@ export default function Home() {
                 <input
                   placeholder="30,30,770,1030"
                   value={trim}
-                  disabled={processing}
                   onChange={(e) => setTrim(e.target.value)}
                 />
               </label>
@@ -893,21 +881,15 @@ export default function Home() {
                 to the configured provider when enabled.
               </p>
             </details>
-          </div>
-          <button
-            className="start"
-            disabled={!reference || !candidate || processing || busy}
-            onClick={run}
-          >
-            <span>{processing ? "INSPECTING…" : "2 · RUN INSPECTION"}</span>
-            <b>{processing ? "◌" : ""}</b>
-          </button>
-          <p className="local-note">
-            DETERMINISTIC ENGINE
-            <br />
-            NO PAID AI REQUIRED
-          </p>
-        </aside>
+          </fieldset>
+        </details>
+        {error && <div className="error" role="alert">{error}</div>}
+      </section>
+      <section className={"console " + (checking ? "processing" : "")} aria-label="Inspection viewer and findings">
+        <span className="screw s1" />
+        <span className="screw s2" />
+        <span className="screw s3" />
+        <span className="screw s4" />
         <Viewer
           reference={reference?.pages[rp]?.preview || null}
           candidate={candidate?.pages[cp]?.preview || null}
@@ -916,7 +898,7 @@ export default function Home() {
           onSelect={setSelected}
           config={config}
         />
-        <aside className="analysis">
+        <aside className="analysis" id="review-results" tabIndex={-1} aria-label="Review results">
           <div className="panel-heading">
             <span>3 / REVIEW RESULTS</span>
             <span>◎</span>
@@ -932,14 +914,14 @@ export default function Home() {
               <span className="tiny-led" />
             </div>
             <h2 aria-live="polite">
-              {processing ? "IN PROGRESS" : result?.status || "STANDING BY"}
+              {checking ? "IN PROGRESS" : result?.status || (ready ? "READY TO CHECK" : "STANDING BY")}
             </h2>
             <p>
-              {processing
+              {checking
                 ? "OPTICAL ARRAY IS WORKING"
                 : result
                   ? "SCREENING RESULT / HUMAN REVIEW ADVISED"
-                  : "ADD BOTH FILES, THEN RUN INSPECTION"}
+                  : ready ? "RUN CHECK TO COMPARE THE FILES" : "ADD BOTH FILES, THEN RUN CHECK"}
             </p>
           </div>
           <div className="gauge">
@@ -1080,72 +1062,6 @@ export default function Home() {
           </span>
           <span>PC–78 / v0.1.0</span>
         </div>
-      </section>
-      {error && (
-        <div className="error" role="alert">
-          {error}
-        </div>
-      )}
-      <section className="demo-bench">
-        <div className="bench-title">
-          <div>
-            <span className="eyebrow">EXAMPLE ARTWORK</span>
-            <h2>Or start with an example.</h2>
-          </div>
-          <label className="clean-switch">
-            <input
-              type="checkbox"
-              checked={clean}
-              onChange={(e) => setClean(e.target.checked)}
-            />{" "}
-            Use matching files (no defects)
-          </label>
-        </div>
-        <div className="demo-grid">
-          {[
-            {
-              id: "cards",
-              n: "A",
-              name: "Orbit Club",
-              sub: "COLLECTIBLE CARD PACK",
-              color: "turquoise",
-              desc: "Legal copy, logo position & artwork changes.",
-            },
-            {
-              id: "label",
-              n: "B",
-              name: "Solar Soda",
-              sub: "CONSUMER PRODUCT LABEL",
-              color: "yellow",
-              desc: "Product copy, color variation & barcode data.",
-            },
-            {
-              id: "toy",
-              n: "C",
-              name: "Moon Rover",
-              sub: "TOY PACKAGE",
-              color: "orange",
-              desc: "Clipping, safe-zone text & missing artwork.",
-            },
-          ].map((d) => (
-            <button
-              className={"demo-card " + d.color}
-              key={d.id}
-              disabled={processing || busy}
-              onClick={() => demo(d.id)}
-            >
-              <span className="demo-letter">{d.n}</span>
-              <div>
-                <span className="eyebrow">{d.sub}</span>
-                <h3>{d.name}</h3>
-                <p>{d.desc}</p>
-              </div>
-            </button>
-          ))}
-        </div>
-        <p className="sample-note">
-          ORIGINAL FICTIONAL ARTWORK. REAL INSPECTIONS. NO PRECOMPUTED FINDINGS.
-        </p>
       </section>
       {result && (
         <section className="evidence-notes">
