@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore a real PressCheck report from fictional Orbit Club card-pack artwork.">
+  <title>Sample inspection · PressCheck</title>
+  <link rel="stylesheet" href="sample.css">
+  <script src="assets/sample-data.js" defer></script>
+  <script src="sample.js" defer></script>
+</head>
+<body>
+<main>
+  <header class="brand">
+    <div><span class="lens" aria-hidden="true"></span> PRESSCHECK<sup>™</sup></div>
+    <span>Optical Systems Division</span>
+  </header>
+  <section class="intro" aria-labelledby="title">
+    <div>
+      <h1 id="title">Sample inspection</h1>
+      <p>Explore a real PressCheck report from fictional Orbit Club card-pack artwork.</p>
+    </div>
+    <button class="primary" id="start-tour" type="button" aria-haspopup="dialog">Take the tutorial</button>
+  </section>
+  <section class="console" aria-label="PressCheck comparison and findings">
+    <div class="viewer">
+      <div class="mode-controls" role="group" aria-label="Comparison views">
+        <button type="button" data-view="reference.png" aria-pressed="false">Master</button>
+        <button type="button" data-view="aligned.png" aria-pressed="true">Proof</button>
+        <button type="button" data-view="overlay.png" aria-pressed="false">Overlay</button>
+        <button type="button" data-view="heatmap.png" aria-pressed="false">Heatmap</button>
+      </div>
+      <figure>
+        <div class="artwork">
+          <img id="view-image" src="assets/aligned.png" width="800" height="1060" alt="Aligned proof of the fictional Orbit Club card pack">
+          <span id="finding-marker" hidden aria-hidden="true"></span>
+        </div>
+        <figcaption id="view-caption" aria-live="polite">Aligned proof · Orbit Club card pack</figcaption>
+      </figure>
+    </div>
+    <div class="results">
+      <p class="kicker">Inspection result</p>
+      <h2 id="inspection-status">Sample findings</h2>
+      <dl class="metrics">
+        <div><dt>Changed area</dt><dd id="changed-area">—</dd></div>
+        <div><dt>Findings</dt><dd id="finding-count">—</dd></div>
+      </dl>
+      <p class="hint">Select a finding to locate it in the artwork.</p>
+      <div class="finding-list" id="finding-list" role="group" aria-label="Measured findings"></div>
+      <p class="finding-detail" id="finding-detail" aria-live="polite"></p>
+      <div class="downloads">
+        <a href="assets/report.pdf" download>Download PDF</a>
+        <a href="assets/report.json" download>Download JSON</a>
+      </div>
+      <p class="hint limit">This sample plays back a completed inspection. PressCheck’s findings are screening evidence for human review.</p>
+      <noscript><p>Enable JavaScript for the comparison and tutorial. The reports can be downloaded above.</p></noscript>
+    </div>
+  </section>
+  <footer>
+    <small>© 2026 Built By Magnus</small>
+    <a href="https://github.com/d5dtgpt59z-cell/presscheck">PressCheck source</a>
+    <a href="LICENSE.txt">License</a>
+  </footer>
+</main>
+<dialog id="tutorial" aria-labelledby="tutorial-title" aria-describedby="tutorial-copy">
+  <div class="tutorial-head">
+    <span id="tutorial-count"></span>
+    <button id="tutorial-close" type="button">Close</button>
+  </div>
+  <h2 id="tutorial-title" tabindex="-1"></h2>
+  <p id="tutorial-copy"></p>
+  <div class="tutorial-actions">
+    <button id="tutorial-back" type="button">Back</button>
+    <button id="tutorial-next" class="primary" type="button">Next</button>
+  </div>
+</dialog>
+</body>
+</html>

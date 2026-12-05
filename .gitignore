@@ -16,3 +16,5 @@ frontend/playwright-report/
 docs/e2e-results.json
 
 frontend/out/
+
+/outputs/presscheck-public-sample/
